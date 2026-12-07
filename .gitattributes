@@ -1,0 +1,11 @@
+# В репозитории и в рабочей копии держим LF: иначе eslint/prettier
+# на Windows (core.autocrlf=true) падает с сотнями "Delete `␍`".
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary

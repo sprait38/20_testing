@@ -4,6 +4,8 @@ module.exports = {
   plugins: ['prettier', 'cypress'],
   env: {
     browser: true,
+    node: true,
+    es2021: true,
   },
   rules: {
     'no-alert': 0,
@@ -13,4 +15,13 @@ module.exports = {
     'no-restricted-syntax': [2, 'WithStatement'],
     'func-style': 0,
   },
+  overrides: [
+    {
+      // конфиг Cypress и тесты — это dev-инструменты, cypress лежит в devDependencies
+      files: ['cypress.config.js', 'cypress/**/*.js'],
+      rules: {
+        'import/no-extraneous-dependencies': [2, { devDependencies: true }],
+      },
+    },
+  ],
 };

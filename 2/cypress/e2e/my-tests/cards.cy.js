@@ -1,14 +1,13 @@
 /* eslint-disable func-names */
-/* eslint-disable cypress/no-unnecessary-waiting */
 /// <reference types="cypress" />
 
-describe('example to-do app', () => {
+describe('Игра «Найди пару»', () => {
   const x = 4;
   const y = 4;
   beforeEach(() => {
-    cy.visit('http://localhost:3000');
-    cy.get('.horizont').type(x);
-    cy.get('.vertical').type(y);
+    cy.visit('/');
+    cy.get('.horizont').type(String(x));
+    cy.get('.vertical').type(String(y));
     cy.contains('Играть').click();
   });
 
@@ -35,8 +34,14 @@ describe('example to-do app', () => {
     function openCards(cardIndex) {
       cy.clock();
       if (cardIndex >= x * y) return;
-      cy.get('.card').eq(0).click().find('h5').should('be.visible').invoke('text').as('startElText');
-      cy.get('.card').eq(cardIndex).click().find('h5').should('be.visible').invoke('text').as('nextElText');
+      cy.get('.card').eq(0).click().find('h5')
+        .should('be.visible')
+        .invoke('text')
+        .as('startElText');
+      cy.get('.card').eq(cardIndex).click().find('h5')
+        .should('be.visible')
+        .invoke('text')
+        .as('nextElText');
       cy.then(function () {
         if (this.startElText === this.nextElText) {
           cy.tick(700);
@@ -54,8 +59,14 @@ describe('example to-do app', () => {
     cy.clock();
     function closeCards(cardIndex) {
       if (cardIndex >= x * y) return;
-      cy.get('.card').eq(0).click().find('h5').should('be.visible').invoke('text').as('startElText');
-      cy.get('.card').eq(cardIndex).click().find('h5').should('be.visible').invoke('text').as('nextElText');
+      cy.get('.card').eq(0).click().find('h5')
+        .should('be.visible')
+        .invoke('text')
+        .as('startElText');
+      cy.get('.card').eq(cardIndex).click().find('h5')
+        .should('be.visible')
+        .invoke('text')
+        .as('nextElText');
       cy.then(function () {
         if (this.startElText !== this.nextElText) {
           cy.tick(1000);

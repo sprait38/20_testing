@@ -1,4 +1,13 @@
 .idea
+.DS_store
 node_modules
 
 /dist
+/coverage
+gl-code-quality-report.json
+
+# артефакты Cypress
+cypress/videos
+cypress/screenshots
+cypress/downloads
+

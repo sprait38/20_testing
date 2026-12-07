@@ -1,12 +1,19 @@
 {
+    "name": "payment-form",
+    "version": "1.0.0",
     "private": true,
+    "description": "Форма оплаты: валидация карты, срока действия, CVC и email",
+    "main": "src/index.js",
+    "author": "Yarkov Aleksandr",
+    "license": "ISC",
     "scripts": {
         "build": "webpack --mode=production --env prod",
         "dev": "webpack serve --mode=development",
         "lint": "eslint ./",
-        "lint:report": "eslint ./",
+        "lint:report": "eslint --format gitlab ./ > gl-code-quality-report.json",
         "test": "jest"
     },
+
     "devDependencies": {
         "@babel/core": "^7.18.9",
         "@babel/preset-env": "^7.18.9",
@@ -47,16 +54,9 @@
         "webpack-dev-server": "^4.9.3"
     },
     "dependencies": {
-        "babel-polyfill": "^6.26.0",
         "creditcard.js": "^3.0.19",
         "imask": "^6.4.2",
         "is_js": "^0.9.0",
         "redom": "^3.29.0"
-    },
-    "name": "test",
-    "version": "1.0.0",
-    "main": ".eslintrc.js",
-    "author": "Yarkov Aleksandr",
-    "license": "ISC",
-    "description": "Test proverka"
+    }
 }

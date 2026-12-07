@@ -58,6 +58,8 @@ body {
 }
 
 .button {
+  padding: 5px;
+  min-width: 300px;
   margin: auto;
 }
 
@@ -74,11 +76,7 @@ body {
   margin-bottom: 10px;
 }
 
-.button {
-  padding: 5px;
-  min-width: 300px;
-}
-
 .error {
   color: red;
 }
+

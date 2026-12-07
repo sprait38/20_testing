@@ -1,14 +1,26 @@
 (() => {
+  const MIN_SIZE = 2;
+  const MAX_SIZE = 10;
+  const FLIP_DELAY = 600;
+
   const shuffle = (array) => {
     for (let i = array.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [array[i], array[j]] = [array[j], array[i]];
     }
+    return array;
+  };
+
+  const isValidSize = (value) => {
+    const size = Number(value);
+    return Number.isInteger(size) && size >= MIN_SIZE && size <= MAX_SIZE && size % 2 === 0;
   };
 
   document.addEventListener('DOMContentLoaded', () => {
     const home = document.getElementById('cards-app');
-    let app = document.createElement('div');
+    if (!home) return;
+
+    let app = null;
     const button = document.createElement('button');
     button.classList.add('button');
     button.textContent = 'Сыграть ещё раз?';
@@ -19,124 +31,126 @@
 
     const clearSelected = () => {
       clearTimeout(timeoutSelect);
-      for (const item of selectedCards) {
-        if (item.classList) item.classList.toggle('title-hidden');
-      }
+      timeoutSelect = null;
+      selectedCards.forEach((title) => title.classList.add('title-hidden'));
       selectedCards = [];
+    };
+
+    const finishGame = () => {
+      if (arrayCards.length === 0) home.append(button);
     };
 
     const checkSelectedCards = () => {
       clearTimeout(timeoutSelect);
-      if (selectedCards.length >= 2) {
-        if (selectedCards[0].textContent === selectedCards[1].textContent) {
-          // eslint-disable-next-line
-          arrayCards = arrayCards.filter((item) => item !== parseInt(selectedCards[0].textContent));
-          selectedCards = [];
-        } else {
-          timeoutSelect = setTimeout(clearSelected, 600);
-        }
-      }
-      if (arrayCards.length === 0) {
-        app.append(button);
+      timeoutSelect = null;
+      if (selectedCards.length < 2) return;
+
+      const [first, second] = selectedCards;
+      if (first.dataset.value === second.dataset.value) {
+        // убираем из колоды оба экземпляра найденной пары
+        arrayCards = arrayCards.filter((item) => item !== Number(first.dataset.value));
+        selectedCards = [];
+        finishGame();
+      } else {
+        timeoutSelect = setTimeout(clearSelected, FLIP_DELAY);
       }
     };
 
-    const createCard = (number) => {
-      if (!number) { return; }
+    const createCard = (value) => {
       const card = document.createElement('div');
       const title = document.createElement('h5');
 
-      title.textContent = number;
+      card.classList.add('card');
+      card.dataset.value = String(value);
+      title.classList.add('card-title', 'title-hidden');
+      title.dataset.value = String(value);
+      title.textContent = value;
       card.append(title);
 
-      card.classList.add('card');
-      title.classList.add('card-title', 'title-hidden');
       card.addEventListener('click', () => {
-        if (selectedCards.length >= 2) {
-          clearSelected();
-        } else if (!title.classList.contains('title-hidden')) {
-          return;
-        }
+        // повторный клик по уже открытой карточке игнорируем
+        if (!title.classList.contains('title-hidden')) return;
+        // третья карточка закрывает предыдущую несовпавшую пару
+        if (selectedCards.length >= 2) clearSelected();
+
         title.classList.remove('title-hidden');
         selectedCards.push(title);
         checkSelectedCards();
       });
 
-      // eslint-disable-next-line consistent-return
       return card;
     };
 
+    const clearView = () => {
+      clearTimeout(timeoutSelect);
+      timeoutSelect = null;
+      button.remove();
+      if (app) app.remove();
+      app = null;
+      const form = home.querySelector('form');
+      if (form) form.remove();
+    };
+
     const appStart = (horizontCount, verticalCount) => {
+      clearView();
+
       app = document.createElement('div');
       app.classList.add('container');
       home.append(app);
 
       arrayCards = [];
       selectedCards = [];
-      timeoutSelect = null;
-      for (let i = 1; i <= ((horizontCount * verticalCount) / 2); i++) {
-        arrayCards.push(i);
-        arrayCards.push(i);
+
+      const pairsCount = (horizontCount * verticalCount) / 2;
+      for (let i = 1; i <= pairsCount; i++) {
+        arrayCards.push(i, i);
       }
       shuffle(arrayCards);
 
-      for (let i = 0; i < arrayCards.length;) {
+      for (let i = 0; i < arrayCards.length; i += horizontCount) {
         const row = document.createElement('div');
         row.classList.add('row');
-        for (let j = 0; j < horizontCount; j++) {
-          const card = createCard(arrayCards[i]);
-          i++;
-          row.append(card);
-        }
+        arrayCards.slice(i, i + horizontCount).forEach((value) => {
+          row.append(createCard(value));
+        });
         app.append(row);
       }
     };
 
     const createForm = () => {
-      button.remove();
-      app.remove();
+      clearView();
+
       const form = document.createElement('form');
       form.classList.add('form');
+
       const inputH = document.createElement('input');
-      inputH.classList.add('input');
-      inputH.classList.add('horizont');
+      inputH.classList.add('input', 'horizont');
+      inputH.placeholder = 'Кол-во ячеек по горизонтали';
+
       const inputV = document.createElement('input');
-      inputV.classList.add('input');
-      inputV.classList.add('vertical');
+      inputV.classList.add('input', 'vertical');
+      inputV.placeholder = 'Кол-во ячеек по вертикали';
+
       const errorLabel = document.createElement('h5');
       errorLabel.classList.add('error');
-      errorLabel.textContent = 'Введены не корректные числа';
+      errorLabel.textContent = 'Введены некорректные числа: нужно чётное число от 2 до 10';
 
       const buttonSubmit = document.createElement('button');
       buttonSubmit.classList.add('button');
-
-      inputH.placeholder = 'Кол-во ячеек по горизонтали';
-      inputV.placeholder = 'Кол-во ячеек по вертикали';
-      buttonSubmit.classList.add('Button');
+      buttonSubmit.type = 'submit';
       buttonSubmit.textContent = 'Играть';
 
-      form.append(inputH);
-      form.append(inputV);
-      form.append(buttonSubmit);
+      form.append(inputH, inputV, buttonSubmit);
       home.append(form);
-      form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const hValue = inputH.value;
-        const vValue = inputV.value;
-        if (!!hValue && !!vValue && hValue % 2 === 0 && vValue % 2 === 0) {
-          form.remove();
-          // eslint-disable-next-line radix
-          appStart(parseInt(hValue), parseInt(vValue));
+
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+
+        if (isValidSize(inputH.value) && isValidSize(inputV.value)) {
+          appStart(Number(inputH.value), Number(inputV.value));
         } else {
           errorLabel.remove();
           form.append(errorLabel);
-          inputH.value = 4;
-          inputV.value = 4;
-          setTimeout(() => {
-            form.remove();
-            // eslint-disable-next-line radix
-            appStart(parseInt(inputH.value), parseInt(inputV.value));
-          }, 500);
         }
       });
     };

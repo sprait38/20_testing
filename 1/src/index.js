@@ -1,46 +1,37 @@
-/* eslint-disable radix */
-/* eslint-disable max-len */
-/* eslint-disable no-use-before-define */
-import 'babel-polyfill';
 import { mount, el } from 'redom';
-import { isValid, getCreditCardNameByNumber } from 'creditcard.js';
+import { getCreditCardNameByNumber } from 'creditcard.js';
 import IMask from 'imask';
-import { validateCvc, validateEmail, validateEndDate } from './validFunction';
+import { validCardNum, validateCvc, validateEmail, validateEndDate } from './validFunction';
 
 import logoVisa from './assets/img/visa.svg';
 import logoMastercard from './assets/img/mastercard.svg';
 import logoMir from './assets/img/mir.svg';
 
-export function validCardNum(str = '') {
-  if (!str) return false;
-  const strWithoutSpaces = str.trim().replaceAll(/\s/g, '');
-  let result = isValid(strWithoutSpaces);
-  let card = getCreditCardNameByNumber(strWithoutSpaces);
-  if (strWithoutSpaces.startsWith('2200')) {
-    result = strWithoutSpaces.length === 16;
-    card = 'MIR';
+const CARD_LOGOS = { visa: logoVisa, mastercard: logoMastercard, mir: logoMir };
+
+// определяем платёжную систему по номеру карты
+const detectCardSystem = (value) => {
+  const digits = String(value).replace(/\D/g, '');
+  if (digits.startsWith('2200') && digits.length === 16) return 'mir';
+  try {
+    const name = getCreditCardNameByNumber(digits);
+    return CARD_LOGOS[name.toLowerCase()] ? name.toLowerCase() : '';
+  } catch (error) {
+    return '';
   }
-  if (!result) card = '';
-  checkImg(card);
-  return result;
-}
-function checkImg(card = '') {
-  const svgPaySystem = document.querySelector('#svgCardImg');
-  switch (card.toLowerCase()) {
-    case 'visa':
-      svgPaySystem.src = logoVisa;
-      break;
-    case 'mastercard':
-      svgPaySystem.src = logoMastercard;
-      break;
-    case 'mir':
-      svgPaySystem.src = logoMir;
-      break;
-    default:
-      svgPaySystem.src = card;
-      break;
+};
+
+// показываем логотип ПС или скрываем картинку, если система не определена
+const updateLogo = (img, cardName = '') => {
+  const logo = CARD_LOGOS[cardName];
+  if (logo) {
+    img.src = logo;
+    img.hidden = false;
+  } else {
+    img.removeAttribute('src');
+    img.hidden = true;
   }
-}
+};
 
 // eslint-disable-next-line import/prefer-default-export
 export const createForm = () => {
@@ -48,9 +39,10 @@ export const createForm = () => {
   const cardNameEl = el('h2.mt-3');
   const svgPaySystem = el('img#svgCardImg', { style: { maxWidth: '200px' } });
 
+  let form;
+
   const checkDisableButton = () => {
-    const errElement = document.querySelector('.is-invalid');
-    payBtn.disabled = !!errElement || !form.checkValidity();
+    payBtn.disabled = !!form.querySelector('.is-invalid') || !form.checkValidity();
   };
 
   const createInput = ({
@@ -61,7 +53,7 @@ export const createForm = () => {
     errorMessage = 'Неверный формат',
     addClass = '',
     mask,
-    cardNum = '',
+    onInput,
   }) => {
     const labelEl = label ? el('label.form-label', { for: nameId }, label) : null;
     const errorMessageEl = el('.invalid-feedback', errorMessage);
@@ -71,25 +63,29 @@ export const createForm = () => {
       type: 'text',
       placeholder,
       required: true,
-      novalidate: true,
       oninput() {
         inputEl.classList.remove('is-invalid');
+        checkDisableButton();
+        if (onInput) onInput();
       },
     });
 
     let masked = null;
     if (mask) masked = IMask(inputEl, mask);
-    inputEl.onblur = (e) => {
-      const result = validateFunc(mask ? masked.unmaskedValue : e.target.value, cardNum);
+
+    inputEl.onblur = () => {
+      const value = mask ? masked.unmaskedValue : inputEl.value;
+      const result = validateFunc(value);
       if (!result) inputEl.classList.add('is-invalid');
       else inputEl.classList.remove('is-invalid');
       checkDisableButton();
-      return result;
     };
+
     return {
-      block: el(`.mb-3${addClass}`, label, inputEl, errorMessageEl),
+      block: el(`.mb-3${addClass}`, labelEl, inputEl, errorMessageEl),
       input: inputEl,
       label: labelEl,
+      getUnmasked: () => (masked ? masked.unmaskedValue : inputEl.value),
     };
   };
 
@@ -99,8 +95,11 @@ export const createForm = () => {
     label: 'Введите номер карты',
     validateFunc: validCardNum,
     errorMessage: 'Неверный формат номера карты!',
-    mask: { mask: '0000 0000 0000 0000000' },
+    mask: { mask: '0000 0000 0000 0000' },
+    onInput: () => updateLogo(svgPaySystem, detectCardSystem(cardNumInput.getUnmasked())),
   });
+  updateLogo(svgPaySystem, detectCardSystem(cardNumInput.getUnmasked()));
+
   const endDateInput = createInput({
     nameId: 'endDate',
     placeholder: 'ММ/ГГ',
@@ -108,21 +107,24 @@ export const createForm = () => {
     errorMessage: 'Неправильно введена дата!',
     mask: { mask: '00/00', maxLength: 4 },
   });
+
+  // CVC: номер карты берётся в момент проверки, а не при создании формы
   const cvcInput = createInput({
     nameId: 'cvcCode',
     placeholder: 'CVV/CVC',
-    validateFunc: validateCvc,
+    validateFunc: (value) => validateCvc(value, cardNumInput.getUnmasked()),
     errorMessage: 'Неправильно введен код CVC/CVV!',
     mask: { mask: '000', maxLength: 3 },
-    cardNum: cardNumInput.input.value.replaceAll(/[^\d]/g, ''),
   });
+
   const emailInput = createInput({
     nameId: 'email',
     placeholder: 'Email',
     validateFunc: validateEmail,
     errorMessage: 'Неверно введен email!',
   });
-  const form = el(
+
+  form = el(
     'form.mb-3',
     {
       style: { width: '400px', margin: 'auto' },
@@ -140,6 +142,7 @@ export const createForm = () => {
     cardNameEl,
     svgPaySystem
   );
+
   return form;
 };
 
